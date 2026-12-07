@@ -731,9 +731,11 @@ IDWriteTextFormat* ui::Format(float size, DWRITE_FONT_WEIGHT w, bool icons, DWRI
     IDWriteTextFormat* tf = nullptr;
     cjk::Format(dw, (icons ? iconFamily : family).c_str(), nullptr, w, DWRITE_FONT_STYLE_NORMAL,
                          DWRITE_FONT_STRETCH_NORMAL, size, L"pt-br", &tf);
+    if (!tf) return nullptr;
     tf->SetTextAlignment(a);
     tf->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     tf->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    if (!icons) ApplyRtl(tf, true);
     return tf;
 }
 
@@ -743,6 +745,7 @@ IDWriteTextFormat* ui::FormatFace(const wchar_t* face, float size, DWRITE_FONT_W
         return Format(size, w);
     tf->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     tf->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    ApplyRtl(tf, true);
     return tf;
 }
 
