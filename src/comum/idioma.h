@@ -1,7 +1,7 @@
 #pragma once
 // Idioma da interface (Ajustes do Sistema > Geral > Idioma): `idioma=<código>` em %APPDATA%\Shell\ajustes.txt.
 // Códigos: pt (português do Brasil), en (inglês, o padrão desde 16/11/2026), es, fr, de, it, ja, zh (chinês
-// simplificado), ko, ru, pl, tr, vi. O texto fica escrito em português no código e passa por Tr():
+// simplificado), ko, ru, pl, tr, vi, ar (árabe). O texto fica escrito em português no código e passa por Tr():
 //   Tr(L"Abrir")                 -> L"Open" com idioma=en, L"Abrir" com idioma=pt, L"Ouvrir" com idioma=fr
 //   swprintf(buf, Tr(L"%d itens"), n)  -> o formato traduzido tem os mesmos %d/%ls, na mesma ordem
 // Os dicionários pt -> <código> ficam em idioma_<código>.inc (compilados junto). O que faltar no dicionário
@@ -19,7 +19,7 @@
 namespace idioma {
 
 // A ordem importa: PT = 0 e EN = 1, como o antigo Set(bool en).
-enum Lang { PT, EN, ES, FR, DE, IT, JA, ZH, KO, RU, PL, TR, VI, COUNT };  // VI: vietnamita (tiếng Việt)
+enum Lang { PT, EN, ES, FR, DE, IT, JA, ZH, KO, RU, PL, TR, VI, AR, COUNT };  // VI: vietnamita, AR: árabe
 
 struct Info { const wchar_t* code; const wchar_t* locale; const wchar_t* native; };
 // O nome de cada idioma na própria língua (lista em Ajustes > Geral > Idioma).
@@ -28,14 +28,14 @@ inline constexpr Info kInfo[COUNT] = {
     { L"es", L"es-ES", L"Español" }, { L"fr", L"fr-FR", L"Français" }, { L"de", L"de-DE", L"Deutsch" },
     { L"it", L"it-IT", L"Italiano" }, { L"ja", L"ja-JP", L"日本語" }, { L"zh", L"zh-CN", L"简体中文" },
     { L"ko", L"ko-KR", L"한국어" }, { L"ru", L"ru-RU", L"Русский" }, { L"pl", L"pl-PL", L"Polski" },
-    { L"tr", L"tr-TR", L"Türkçe" }, { L"vi", L"vi-VN", L"Tiếng Việt" },
+    { L"tr", L"tr-TR", L"Türkçe" }, { L"vi", L"vi-VN", L"Tiếng Việt" }, { L"ar", L"ar-SA", L"العربية" },
 };
 // Ordem da lista no Ajustes (inglês primeiro, depois as línguas europeias e as asiáticas).
-inline constexpr int kMenuOrder[COUNT] = { EN, PT, ES, FR, DE, IT, PL, RU, TR, VI, JA, KO, ZH };
+inline constexpr int kMenuOrder[COUNT] = { EN, PT, ES, FR, DE, IT, PL, RU, TR, VI, JA, KO, ZH, AR };
 
 inline int g_lang = -1;  // -1 = ainda não leu o ajustes.txt
 
-// Código ("fr", "pt-BR", "zh-Hans"...) -> Lang. Desconhecido: inglês.
+// Código ("fr", "pt-BR", "zh-Hans", "ar-SA"...) -> Lang. Desconhecido: inglês.
 inline int FromCode(std::wstring_view c) {
     if (c.size() < 2) return EN;
     wchar_t a = (wchar_t)towlower(c[0]), b = (wchar_t)towlower(c[1]);
@@ -64,10 +64,12 @@ inline int Current() {
     if (g_lang < 0 || g_lang >= COUNT) g_lang = ReadFile();
     return g_lang;
 }
-inline const wchar_t* Code() { return kInfo[Current()].code; }      // "pt", "en", "fr"...
-inline const wchar_t* Locale() { return kInfo[Current()].locale; }  // "pt-BR", "en-US", "fr-FR"... (datas, DirectWrite, APIs)
+inline const wchar_t* Code() { return kInfo[Current()].code; }      // "pt", "en", "fr", "ar"...
+inline const wchar_t* Locale() { return kInfo[Current()].locale; }  // "pt-BR", "en-US", "fr-FR", "ar-SA"... (datas, DirectWrite, APIs)
 inline bool En() { return Current() == EN; }
 inline bool Pt() { return Current() == PT; }
+inline bool Ar() { return Current() == AR; }
+inline bool IsRtl() { return Current() == AR; }
 inline void Set(int lang) { g_lang = lang >= 0 && lang < COUNT ? lang : EN; }  // Set(true) = inglês, Set(false) = português
 inline void SetCode(std::wstring_view code) { g_lang = FromCode(code); }
 inline void Reload() { g_lang = -1; }
@@ -118,6 +120,9 @@ inline const Dict& MapTr() { static const Pair t[] = {
 inline const Dict& MapVi() { static const Pair t[] = {
 #include "idioma_vi.inc"
 }; IDIOMA_TABELA(t); }
+inline const Dict& MapAr() { static const Pair t[] = {
+#include "idioma_ar.inc"
+}; IDIOMA_TABELA(t); }
 #undef IDIOMA_TABELA
 
 inline const Dict* MapFor(int lang) {
@@ -134,6 +139,7 @@ inline const Dict* MapFor(int lang) {
     case PL: return &MapPl();
     case TR: return &MapTr();
     case VI: return &MapVi();
+    case AR: return &MapAr();
     default: return nullptr;  // português: o texto do código
     }
 }
@@ -179,6 +185,7 @@ inline const wchar_t* DatePattern(int kind) {
         // vi: como o macOS em vietnamita ("Thứ Sáu, 20 tháng 11", "T6 20 thg 11", "tháng 11 năm 2026"): o mês em
         // número, não o nome do Windows ("Tháng Mười Một")
         /* vi */ { L"dddd, d 'tháng' M", L"ddd d 'thg' M", L"d 'tháng' M, yyyy", L"'tháng' M 'năm' yyyy", L"d 'thg' M, yyyy" },
+        /* ar */ { L"dddd، d MMMM", L"ddd d MMM", L"d MMMM yyyy", L"MMMM yyyy", L"d MMM yyyy" },
     };
     return P[Current()][kind >= 0 && kind < D_COUNT ? kind : D_LONG];
 }
@@ -215,7 +222,7 @@ inline std::wstring DayName(int d, int forma = 0) {
     GetLocaleInfoEx(Locale(), base + i, b, 80);
     return b;
 }
-// Vírgula decimal (pt, es, fr, de, it, ru, pl, tr) ou ponto (en, ja, zh, ko).
+// Vírgula decimal (pt, es, fr, de, it, ru, pl, tr, ar) ou ponto (en, ja, zh, ko).
 inline bool DecimalComma() {
     switch (Current()) { case EN: case JA: case ZH: case KO: return false; default: return true; }
 }
@@ -226,6 +233,7 @@ inline const wchar_t* Compass(int k) {
         { L"N", L"O", L"S", L"W" }, { L"N", L"E", L"S", L"O" }, { L"北", L"東", L"南", L"西" }, { L"北", L"东", L"南", L"西" },
         { L"북", L"동", L"남", L"서" }, { L"С", L"В", L"Ю", L"З" }, { L"N", L"E", L"S", L"W" }, { L"K", L"D", L"G", L"B" },
         { L"B", L"Đ", L"N", L"T" },  // vi: Bắc, Đông, Nam, Tây
+        { L"ش", L"ق", L"ج", L"غ" },  // ar: شمال، شرق، جنوب، غرب
     };
     return C[Current()][k & 3];
 }
