@@ -20,7 +20,7 @@
 
 namespace cjk {
 
-struct Prefs { std::wstring lang, font; };
+struct Prefs { std::wstring lang, font, font_ar; };
 
 // idioma e fonte escolhida, lidos uma vez do %APPDATA%\Shell\ajustes.txt (o mesmo arquivo dos Ajustes)
 inline const Prefs& ReadPrefs() {
@@ -37,6 +37,7 @@ inline const Prefs& ReadPrefs() {
             if (!l.empty() && l[0] == 0xFEFF) l.erase(0, 1);
             if (!l.compare(0, 7, L"idioma=")) r.lang = l.substr(7, 2);
             else if (!l.compare(0, 10, L"fonte_cjk=")) r.font = l.substr(10);
+            else if (!l.compare(0, 9, L"fonte_ar=")) r.font_ar = l.substr(9);
         }
         fclose(f);
         return r;
@@ -56,7 +57,7 @@ inline IDWriteFontFallback* Fallback(IDWriteFactory* factory) {
     IDWriteFontFallback* sys = nullptr;
     if (SUCCEEDED(f2->CreateFontFallbackBuilder(&b)) && b) {
         const Prefs& p = ReadPrefs();
-        const bool ko = p.lang == L"ko", ja = p.lang == L"ja", zh = p.lang == L"zh";
+        const bool ko = p.lang == L"ko", ja = p.lang == L"ja", zh = p.lang == L"zh", ar = p.lang == L"ar";
         auto chain = [&](std::vector<const wchar_t*> v, bool mine) {
             if (mine && !p.font.empty()) v.insert(v.begin(), p.font.c_str());
             return v;
@@ -64,12 +65,19 @@ inline IDWriteFontFallback* Fallback(IDWriteFactory* factory) {
         std::vector<const wchar_t*> kr = chain({ L"Apple SD Gothic Neo", L"Pretendard", L"Pretendard Variable", L"Noto Sans KR", L"Malgun Gothic" }, ko || (!ja && !zh));
         std::vector<const wchar_t*> jp = chain({ L"Hiragino Sans", L"Hiragino Kaku Gothic ProN", L"Noto Sans JP", L"Yu Gothic UI", L"Meiryo UI" }, ja);
         std::vector<const wchar_t*> cn = chain({ L"PingFang SC", L"Noto Sans SC", L"Microsoft YaHei UI" }, zh);
+
+        std::vector<const wchar_t*> arabic = { L"Geeza Pro", L"Noto Sans Arabic", L"Segoe UI", L"Tahoma" };
+        if (!p.font_ar.empty()) arabic.insert(arabic.begin(), p.font_ar.c_str());
+
         const DWRITE_UNICODE_RANGE hangul[] = {
             { 0x1100, 0x11FF }, { 0x3130, 0x318F }, { 0xA960, 0xA97F }, { 0xAC00, 0xD7AF }, { 0xD7B0, 0xD7FF }, { 0xFFA0, 0xFFDC } };
         const DWRITE_UNICODE_RANGE kana[] = { { 0x3040, 0x30FF }, { 0x31F0, 0x31FF }, { 0xFF66, 0xFF9F } };
         // ideogramas, pontuação CJK e formas de largura cheia: a fonte do idioma do WacOS
         const DWRITE_UNICODE_RANGE han[] = {
             { 0x3000, 0x303F }, { 0x3400, 0x4DBF }, { 0x4E00, 0x9FFF }, { 0xF900, 0xFAFF }, { 0xFF00, 0xFF65 }, { 0xFFE0, 0xFFEF } };
+        const DWRITE_UNICODE_RANGE arab[] = {
+            { 0x0600, 0x06FF }, { 0x0750, 0x077F }, { 0x08A0, 0x08FF }, { 0xFB50, 0xFDFF }, { 0xFE70, 0xFEFF } };
+
         // sem idioma no mapeamento (issue #234, Beicxxxx): o DirectWrite só usa um mapeamento com idioma quando o texto
         // tem esse mesmo idioma, e os formatos de texto são criados com "pt-br"/"" : as listas daqui eram ignoradas
         // em quase todas as janelas. A escolha do idioma já foi feita acima (qual lista vai para o han).
@@ -78,6 +86,8 @@ inline IDWriteFontFallback* Fallback(IDWriteFactory* factory) {
         if (ko) b->AddMapping(han, ARRAYSIZE(han), kr.data(), (UINT32)kr.size(), nullptr, nullptr, nullptr, 1.0f);
         else if (ja) b->AddMapping(han, ARRAYSIZE(han), jp.data(), (UINT32)jp.size(), nullptr, nullptr, nullptr, 1.0f);
         else if (zh) b->AddMapping(han, ARRAYSIZE(han), cn.data(), (UINT32)cn.size(), nullptr, nullptr, nullptr, 1.0f);
+        if (ar) b->AddMapping(arab, ARRAYSIZE(arab), arabic.data(), (UINT32)arabic.size(), nullptr, nullptr, nullptr, 1.0f);
+
         if (SUCCEEDED(f2->GetSystemFontFallback(&sys)) && sys) b->AddMappings(sys);  // o resto: a reserva do Windows
         b->CreateFontFallback(&fb);
     }
