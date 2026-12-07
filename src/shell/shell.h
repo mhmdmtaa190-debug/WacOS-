@@ -1,4 +1,4 @@
-﻿// Shell no estilo do macOS Sequoia: barra de menus (topo), Dock (embaixo) e bandeja.
+// Shell no estilo do macOS Sequoia: barra de menus (topo), Dock (embaixo) e bandeja.
 // Ver docs/dock-e-barra-de-menus.md e docs/estudo-bandeja.md.
 #pragma once
 #include "../comum/nomes.h"
@@ -57,6 +57,22 @@ extern std::wstring iconFamily;   // Segoe Fluent Icons / MDL2
 bool Init();
 bool Dark();                      // tema escuro (ajuste "tema" ou o do Windows)
 float Scale(HWND h);              // DPI / 96
+
+// Ajusta direção de leitura (RTL) e alinhamento quando o idioma ativo for árabe
+inline void ApplyRtl(IDWriteTextFormat* tf, bool autoAlign = true) {
+    if (!tf) return;
+    if (idioma::IsRtl()) {
+        tf->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+        if (autoAlign && tf->GetTextAlignment() == DWRITE_TEXT_ALIGNMENT_LEADING) {
+            tf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
+        }
+    } else {
+        tf->SetReadingDirection(DWRITE_READING_DIRECTION_LEFT_TO_RIGHT);
+        if (autoAlign && tf->GetTextAlignment() == DWRITE_TEXT_ALIGNMENT_TRAILING) {
+            tf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+        }
+    }
+}
 
 // Superfície: desenhe em DIPs entre Begin e End.
 struct Surface {
@@ -725,7 +741,7 @@ std::vector<HWND> AlheiasNoTopo();
 void DevolveAlheias(const std::vector<HWND>& v);
 inline void LiberaFrente() {
     const ULONG_PTR M = 0x53484C4C;
-    keybd_event(VK_MENU, 0, 0, M); keybd_event(0xE8, 0, 0, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, M);
+    keybd_event(VK_MENU, 0, 0, M); keybd_event(0xE8, 0, 0, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, M);
 }
 // Traz h para a frente; o truque do Alt só se o Windows recusar. Issue #250: as teclas falsas chegavam ao app que
 // acabava de ganhar o foco (o Noctty escrevia um "@" a cada vez que voltava pelo Dock). O clique foi no nosso processo,
@@ -751,7 +767,7 @@ extern std::wstring dir;        // pasta do Shell.exe
 void Quit(const wchar_t* why);  // sai do shell e devolve a barra do Windows
 void ApplyWorkArea();
 std::wstring Setting(const wchar_t* key, const wchar_t* def);
-void SetSetting(const wchar_t* key, const std::wstring& value);
+void SetSetting(const wchar_t* key, const wchar_t* value);
 // A hora no formato escolhido (relogio_formato: auto = o do Windows, 24 ou 12; issue #43): "14:05" ou "2:05 PM".
 // segundos: com os segundos; ampm: false tira o AM/PM (o relógio grande da tela de bloqueio, como no Mac)
 std::wstring Hora(const SYSTEMTIME& st, bool segundos = false, bool ampm = true);
