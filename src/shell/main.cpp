@@ -1,4 +1,4 @@
-﻿// Shell.exe: barra de menus + Dock + bandeja no estilo do macOS Sequoia, por cima do Explorador.
+// Shell.exe: barra de menus + Dock + bandeja no estilo do macOS Sequoia, por cima do Explorador.
 // Enquanto roda, esconde a barra de tarefas do Windows e ajusta a área de trabalho; ao sair
 // (menu do logo → Sair do Shell, Ctrl+Alt+Shift+F12, ou erro), devolve tudo como estava.
 #include "shell.h"
@@ -1374,7 +1374,7 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             Log(L"idioma: %ls", idioma::Code());
         }
         if ((liquid::Leopard() ? 3 : liquid::Golden() ? 2 : (int)liquid::On()) != lastLiquid) {  // tema Sequoia/Tahoe/Golden Gate/Leopard: outro pacote de ícones
-            lastLiquid = liquid::Leopard() ? 3 : liquid::Golden() ? 2 : liquid::On();
+            lastLiquid = liquid::Leopard() ? 3 : liquid::Golden() ? 2 : (int)liquid::On();
             for (auto& a : apps::list) { a.icon.clear(); a.iw = a.ih = 0; a.mac = false; }
             dock::IconsChanged();
             seletor::IconsChanged();
@@ -1455,7 +1455,7 @@ static LRESULT CALLBACK MsgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             std::wstring file;
             WIN32_FIND_DATAW fd; HANDLE fh = desk.empty() ? INVALID_HANDLE_VALUE : FindFirstFileW((desk + L"\\*").c_str(), &fd);
             if (fh != INVALID_HANDLE_VALUE) {
-                do if (!(fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_HIDDEN))) { file = desk + L"\\" + fd.cFileName; break; }
+                do if (!(fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_HIDDEN))) { file = desk + L"\\" + fd.c_FileName; break; }
                 while (FindNextFileW(fh, &fd));
                 FindClose(fh);
             }
