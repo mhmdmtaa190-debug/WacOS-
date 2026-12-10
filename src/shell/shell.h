@@ -741,7 +741,7 @@ std::vector<HWND> AlheiasNoTopo();
 void DevolveAlheias(const std::vector<HWND>& v);
 inline void LiberaFrente() {
     const ULONG_PTR M = 0x53484C4C;
-    keybd_event(VK_MENU, 0, 0, M); keybd_event(0xE8, 0, 0, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, M);
+    keybd_event(VK_MENU, 0, 0, M); keybd_event(0xE8, 0, 0, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(0xE8, 0, KEYEVENTF_KEYUP, M); keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, M);
 }
 // Traz h para a frente; o truque do Alt só se o Windows recusar. Issue #250: as teclas falsas chegavam ao app que
 // acabava de ganhar o foco (o Noctty escrevia um "@" a cada vez que voltava pelo Dock). O clique foi no nosso processo,
@@ -752,8 +752,6 @@ inline void TrazPraFrente(HWND h) {
     SetForegroundWindow(h);
 }
 int RodarNativo(HINSTANCE dll, const std::wstring& dirBin, const std::wstring& logPath);
-// abre o Finder com estes argumentos: no nativo, no Finder de dentro do explorer (MacFinder.dll); senão o WacOSFinder.exe
-void AbrirFinder(const std::wstring& args);
 // abre o Finder com estes argumentos: no nativo, no Finder de dentro do explorer (MacFinder.dll); senão o WacOSFinder.exe
 void AbrirFinder(const std::wstring& args);
 DWORD SemProprio();             // WINEVENT_SKIPOWNPROCESS fora do modo nativo (no nativo, o processo é o explorer)
@@ -768,6 +766,9 @@ void Quit(const wchar_t* why);  // sai do shell e devolve a barra do Windows
 void ApplyWorkArea();
 std::wstring Setting(const wchar_t* key, const wchar_t* def);
 void SetSetting(const wchar_t* key, const wchar_t* value);
+inline void SetSetting(const wchar_t* key, const std::wstring& value) {
+    SetSetting(key, value.c_str());
+}
 // A hora no formato escolhido (relogio_formato: auto = o do Windows, 24 ou 12; issue #43): "14:05" ou "2:05 PM".
 // segundos: com os segundos; ampm: false tira o AM/PM (o relógio grande da tela de bloqueio, como no Mac)
 std::wstring Hora(const SYSTEMTIME& st, bool segundos = false, bool ampm = true);
@@ -783,7 +784,7 @@ void OpenForceQuit(bool memory);  // Forçar Encerrar (Ctrl+Alt+Esc, menu da App
 void OpenMonitor();  // Monitor de Atividade (Ctrl+Shift+Esc, menu da Apple)  // toca sons\mac\<name>.wav (sons do Mac), sem esperar
 void OpenSettings(const std::wstring& page);  // abre o Ajustes do Sistema (Ajustes.exe) na página  // grava em %APPDATA%\Shell\ajustes.txt
 // ShellExecute numa thread (com o disco ocupado ele segurou a interface 3,2 s; issue #32). Os textos são copiados na hora.
-void Abrir(const wchar_t* verb, const wchar_t* file, const wchar_t* args = nullptr, const wchar_t* dir = nullptr, int show = SW_SHOWNORMAL);
+void Abrir(const wchar_t* verb, const wchar_t* file, const wchar_t* args = nullptr, const std::wstring& dir = L"", int show = SW_SHOWNORMAL);
 // roda `f` na thread da interface (pela janela de mensagens): o resultado de um trabalho feito numa thread
 void NaInterface(std::function<void()> f);
 }
